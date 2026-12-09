@@ -1,159 +1,392 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Calculator</title>
-  <style>
-    * {
-      box-sizing: border-box;
-      font-family: Arial, sans-serif;
-    }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Set Calculator</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel2: #273449;
+    --accent: #38bdf8;
+    --accent2: #a78bfa;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --error: #f87171;
+    --ok: #4ade80;
+    --border: #334155;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: radial-gradient(circle at top, #1e293b, #0f172a 60%);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px 16px 60px;
+  }
+  .container { max-width: 900px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 28px; }
+  h1 {
+    margin: 0 0 8px;
+    font-size: 2rem;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  header p { margin: 0; color: var(--muted); font-size: 0.95rem; }
 
-    body {
-      min-height: 100vh;
-      margin: 0;
-      display: grid;
-      place-items: center;
-      background: #e9eef5;
-    }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 22px;
+    margin-bottom: 18px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+  }
+  .card h2 {
+    margin: 0 0 14px;
+    font-size: 1.05rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--accent);
+    letter-spacing: 0.3px;
+  }
+  .card h2 .badge {
+    background: var(--accent);
+    color: #0f172a;
+    border-radius: 8px;
+    padding: 2px 9px;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
 
-    .calculator {
-      width: min(320px, calc(100vw - 32px));
-      padding: 20px;
-      border-radius: 12px;
-      background: #222;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
-    }
+  .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+  .field label { font-size: 0.85rem; color: var(--muted); }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .row > .field { flex: 1; min-width: 140px; }
 
-    #display {
-      width: 100%;
-      height: 70px;
-      margin-bottom: 15px;
-      padding: 10px;
-      border: none;
-      border-radius: 8px;
-      background: #fff;
-      font-size: 32px;
-      text-align: right;
-    }
+  input[type="number"], input[type="text"] {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    width: 100%;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+  }
+  input.invalid { border-color: var(--error); }
 
-    .buttons {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
-    }
+  .hint { font-size: 0.78rem; color: var(--muted); }
+  .hint.err { color: var(--error); }
+  .hint.ok { color: var(--ok); }
 
-    button {
-      height: 60px;
-      border: none;
-      border-radius: 8px;
-      background: #eee;
-      font-size: 20px;
-      cursor: pointer;
-    }
+  button {
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border: none;
+    color: #0f172a;
+    font-weight: 700;
+    font-size: 1rem;
+    padding: 12px 28px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: transform 0.15s, filter 0.15s;
+  }
+  button:hover { transform: translateY(-2px); filter: brightness(1.1); }
+  button:active { transform: translateY(0); }
 
-    button:hover {
-      background: #ddd;
-    }
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { color: var(--text); border-color: var(--accent); }
 
-    button:focus-visible {
-      outline: 3px solid #78b7ff;
-      outline-offset: 2px;
-    }
+  .results { display: grid; gap: 12px; }
+  .result-row {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    animation: fadeIn 0.4s ease both;
+  }
+  .result-row .label { font-weight: 600; color: var(--accent2); font-size: 0.95rem; }
+  .result-row .value {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 0.95rem;
+    color: var(--text);
+    word-break: break-word;
+    text-align: right;
+  }
+  .empty { color: var(--muted); font-style: italic; }
+  .chip {
+    display: inline-block;
+    background: rgba(56,189,248,0.15);
+    border: 1px solid rgba(56,189,248,0.4);
+    color: var(--accent);
+    padding: 2px 10px;
+    margin: 2px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px);} to {opacity:1; transform:none;} }
 
-    .operator {
-      background: #ff9500;
-      color: white;
-    }
-
-    .operator:hover {
-      background: #e88900;
-    }
-
-    .clear {
-      background: #ff4d4d;
-      color: white;
-    }
-
-    .equals {
-      background: #28a745;
-      color: white;
-    }
-  </style>
+  .hidden { display: none; }
+  .toast {
+    position: fixed;
+    bottom: 24px; left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: var(--error);
+    color: #0f172a;
+    padding: 12px 22px;
+    border-radius: 10px;
+    font-weight: 700;
+    opacity: 0;
+    transition: all 0.3s ease;
+    pointer-events: none;
+    z-index: 100;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+</style>
 </head>
 <body>
-  <main class="calculator" aria-label="Calculator">
-    <input id="display" type="text" aria-label="Calculator display" readonly>
+<div class="container">
+  <header>
+    <h1>🧮 Set Calculator</h1>
+    <p>Compute Intersection, Union, Difference &amp; Complements of sets</p>
+  </header>
 
-    <div class="buttons">
-      <button class="clear" data-action="clear" aria-label="Clear">C</button>
-      <button class="operator" data-value="/" aria-label="Divide">÷</button>
-      <button class="operator" data-value="*" aria-label="Multiply">×</button>
-      <button data-action="delete" aria-label="Delete last digit">⌫</button>
-
-      <button data-value="7">7</button>
-      <button data-value="8">8</button>
-      <button data-value="9">9</button>
-      <button class="operator" data-value="-" aria-label="Subtract">−</button>
-
-      <button data-value="4">4</button>
-      <button data-value="5">5</button>
-      <button data-value="6">6</button>
-      <button class="operator" data-value="+" aria-label="Add">+</button>
-
-      <button data-value="1">1</button>
-      <button data-value="2">2</button>
-      <button data-value="3">3</button>
-      <button class="equals" data-action="calculate" aria-label="Calculate">=</button>
-
-      <button data-value="0">0</button>
-      <button data-value=".">.</button>
+  <!-- Universal Set -->
+  <div class="card">
+    <h2><span class="badge">U</span> Universal Set</h2>
+    <div class="field">
+      <label for="inputU">Elements (comma or space separated)</label>
+      <input type="text" id="inputU" placeholder="e.g. 1, 2, 3, 4, 5, 6, 7, 8" autocomplete="off">
+      <span class="hint" id="hintU">Max 100 elements. Duplicates are ignored.</span>
     </div>
-  </main>
+  </div>
 
-  <script>
-    const display = document.getElementById("display");
-    const buttons = document.querySelector(".buttons");
+  <!-- Set A -->
+  <div class="card">
+    <h2><span class="badge">A</span> Set A</h2>
+    <div class="field">
+      <label for="inputA">Elements (comma or space separated)</label>
+      <input type="text" id="inputA" placeholder="e.g. 1, 2, 3, 4" autocomplete="off">
+      <span class="hint" id="hintA">Leave empty for an empty set ∅.</span>
+    </div>
+  </div>
 
-    buttons.addEventListener("click", (event) => {
-      const button = event.target.closest("button");
-      if (!button) return;
+  <!-- Set B -->
+  <div class="card">
+    <h2><span class="badge">B</span> Set B</h2>
+    <div class="field">
+      <label for="inputB">Elements (comma or space separated)</label>
+      <input type="text" id="inputB" placeholder="e.g. 3, 4, 5, 6" autocomplete="off">
+      <span class="hint" id="hintB">Leave empty for an empty set ∅.</span>
+    </div>
+  </div>
 
-      const { action, value } = button.dataset;
-      if (action === "clear") {
-        display.value = "";
-      } else if (action === "delete") {
-        display.value = display.value.slice(0, -1);
-      } else if (action === "calculate") {
-        calculate();
-      } else if (value) {
-        appendValue(value);
-      }
-    });
+  <div class="actions">
+    <button id="calcBtn">Calculate</button>
+    <button id="clearBtn" class="btn-ghost">Clear All</button>
+  </div>
 
-    function appendValue(value) {
-      if (display.value === "Error") display.value = "";
-      display.value += value;
+  <!-- Results -->
+  <div class="card hidden" id="resultsCard" style="margin-top:18px;">
+    <h2>📊 Results</h2>
+    <div class="results" id="results"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ------------------------------------------------------------------
+   Parse an input string into a set (array of unique integers).
+   Throws an Error with a friendly message on bad input.
+------------------------------------------------------------------ */
+function parseSet(raw, name) {
+  const trimmed = raw.trim();
+  if (trimmed === "") return [];
+
+  // Split on commas and/or whitespace
+  const tokens = trimmed.split(/[ ,\s]+/).filter(t => t.length > 0);
+  const result = [];
+  for (const tok of tokens) {
+    if (!/^[+-]?\d+$/.test(tok)) {
+      throw new Error(`Invalid integer "${tok}" in Set ${name}.`);
     }
-
-    // Accept only calculator characters before evaluating the expression.
-    function calculate() {
-      const expression = display.value.trim();
-      if (!expression) return;
-
-      if (!/^[\d.+*/-]+$/.test(expression)) {
-        display.value = "Error";
-        return;
-      }
-
-      try {
-        const result = Function(`"use strict"; return (${expression})`)();
-        display.value = Number.isFinite(result) ? String(result) : "Error";
-      } catch {
-        display.value = "Error";
-      }
+    const val = parseInt(tok, 10);
+    if (!Number.isSafeInteger(val)) {
+      throw new Error(`Number "${tok}" in Set ${name} is out of range.`);
     }
-  </script>
+    if (!result.includes(val)) result.push(val); // dedupe
+  }
+  if (result.length > 100) {
+    throw new Error(`Set ${name} has ${result.length} elements; max is 100.`);
+  }
+  return result;
+}
+
+/* --------------------------- Set operations --------------------------- */
+const inSet = (arr, v) => arr.includes(v);
+
+function intersection(a, b) {
+  const out = [];
+  for (const x of a) if (inSet(b, x) && !inSet(out, x)) out.push(x);
+  return out;
+}
+
+function union(a, b) {
+  const out = [];
+  for (const x of a) if (!inSet(out, x)) out.push(x);
+  for (const x of b) if (!inSet(out, x)) out.push(x);
+  return out;
+}
+
+function difference(a, b) {
+  return a.filter(x => !inSet(b, x));
+}
+
+function complement(u, s) {
+  return u.filter(x => !inSet(s, x));
+}
+
+/* ------------------------------ Rendering ----------------------------- */
+function renderSet(arr) {
+  if (arr.length === 0) return '<span class="empty">∅ (empty set)</span>';
+  return arr.map(v => `<span class="chip">${v}</span>`).join('');
+}
+
+function renderResult(label, arr) {
+  return `
+    <div class="result-row">
+      <span class="label">${label}</span>
+      <span class="value">${renderSet(arr)}</span>
+    </div>`;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+/* --------------------------- Main calculation ------------------------- */
+function calculate() {
+  const rawU = document.getElementById('inputU').value;
+  const rawA = document.getElementById('inputA').value;
+  const rawB = document.getElementById('inputB').value;
+
+  // reset visual states
+  ['inputU','inputA','inputB'].forEach(id => {
+    document.getElementById(id).classList.remove('invalid');
+  });
+
+  let U, A, B;
+  try {
+    U = parseSet(rawU, 'U');
+    if (U.length === 0) throw new Error('Universal Set U must contain at least 1 element.');
+    A = parseSet(rawA, 'A');
+    B = parseSet(rawB, 'B');
+  } catch (e) {
+    document.getElementById('resultsCard').classList.add('hidden');
+    // highlight whichever field is likely wrong
+    showToast(e.message);
+    return;
+  }
+
+  // Warn if A or B has elements outside U (allowed, but user should know)
+  const strayA = A.filter(x => !inSet(U, x));
+  const strayB = B.filter(x => !inSet(U, x));
+
+  const inter = intersection(A, B);
+  const uni   = union(A, B);
+  const diff  = difference(A, B);
+  const compA = complement(U, A);
+  const compB = complement(U, B);
+
+  let html = '';
+  html += renderResult('Intersection (A ∩ B)', inter);
+  html += renderResult('Union (A ∪ B)', uni);
+  html += renderResult('Difference (A − B)', diff);
+  html += renderResult("Complement of A (A′)", compA);
+  html += renderResult("Complement of B (B′)", compB);
+
+  if (strayA.length || strayB.length) {
+    let warn = '⚠️ ';
+    if (strayA.length) warn += `Set A has element(s) not in U: {${strayA.join(', ')}}. `;
+    if (strayB.length) warn += `Set B has element(s) not in U: {${strayB.join(', ')}}.`;
+    html += `<div class="result-row"><span class="label" style="color:var(--error)">Note</span>
+             <span class="value" style="color:var(--error)">${warn}</span></div>`;
+  }
+
+  document.getElementById('results').innerHTML = html;
+  document.getElementById('resultsCard').classList.remove('hidden');
+  document.getElementById('resultsCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* ------------------------------ Wiring -------------------------------- */
+document.getElementById('calcBtn').addEventListener('click', calculate);
+document.getElementById('clearBtn').addEventListener('click', () => {
+  ['inputU','inputA','inputB'].forEach(id => {
+    const el = document.getElementById(id);
+    el.value = '';
+    el.classList.remove('invalid');
+  });
+  document.getElementById('resultsCard').classList.add('hidden');
+});
+
+// Live validation feedback
+['inputU','inputA','inputB'].forEach(id => {
+  const input = document.getElementById(id);
+  const hint  = document.getElementById('hint' + id.slice(-1));
+  input.addEventListener('input', () => {
+    const raw = input.value.trim();
+    if (raw === '') {
+      input.classList.remove('invalid');
+      hint.classList.remove('err');
+      hint.classList.remove('ok');
+      return;
+    }
+    try {
+      const arr = parseSet(raw, id.slice(-1));
+      input.classList.remove('invalid');
+      hint.classList.remove('err');
+      hint.classList.add('ok');
+      hint.textContent = `✓ ${arr.length} unique element${arr.length === 1 ? '' : 's'}`;
+    } catch (e) {
+      input.classList.add('invalid');
+      hint.classList.remove('ok');
+      hint.classList.add('err');
+      hint.textContent = e.message;
+    }
+  });
+});
+
+// Enter key triggers calculation
+['inputU','inputA','inputB'].forEach(id => {
+  document.getElementById(id).addEventListener('keydown', e => {
+    if (e.key === 'Enter') calculate();
+  });
+});
+</script>
 </body>
 </html>
